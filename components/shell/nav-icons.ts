@@ -16,6 +16,7 @@ import {
   CircleDollarSign,
   Zap,
   BarChart3,
+  UserCog,
   type LucideIcon,
 } from 'lucide-react';
 import type { NavIconName } from '@/lib/navigation';
@@ -38,4 +39,5 @@ export const NAV_ICONS: Record<NavIconName, LucideIcon> = {
   CircleDollarSign,
   Zap,
   BarChart3,
+  UserCog,
 };

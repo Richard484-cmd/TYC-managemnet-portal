@@ -15,7 +15,8 @@ export type NavIconName =
   | 'Send'
   | 'CircleDollarSign'
   | 'Zap'
-  | 'BarChart3';
+  | 'BarChart3'
+  | 'UserCog';
 
 export interface NavItem {
   label: string;
@@ -54,6 +55,7 @@ export const memberNavItems: NavItem[] = [
   { label: 'Events', href: '/events', icon: 'CalendarDays' },
   { label: 'Prayer', href: '/member/prayer', icon: 'Heart' },
   { label: 'Giving', href: '/member/giving', icon: 'CircleDollarSign' },
+  { label: 'Profile', href: '/member/profile', icon: 'UserCog' },
 ];
 
 export function filterNavByRoles(items: NavItem[], roles: { role_key: string }[]): NavItem[] {

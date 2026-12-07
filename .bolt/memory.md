@@ -2,9 +2,9 @@
 
 ## Product intent & audience
 
-- Production-grade Next.js church/organization website with About page (hero video) and member accounts
-- Auth features: optional phone number at signup, email verification before full access, password policy, lockout, and full RBAC — indicating a community needing tiered permissions for staff and ministries
-- Now includes a `profiles` table (id, email, full_name, updated_at) linked to auth users, with auto-created profile rows and self-service profile data — groundwork for member profile/settings surfaces
+- Production-grade Next.js church/organization website with About page (hero video), member accounts, and member portal
+- Auth features: optional phone number at signup, email verification gate, password policy, lockout, full RBAC — a community needing tiered permissions for staff and ministries
+- `profiles` table (id, email, full_name, updated_at) linked to auth users, with self-service profile editing now live
 
 ## Brand personality & voice
 
@@ -17,31 +17,33 @@
 - For portrait videos with people, use `object-position: center top` to prevent head cropping
 - Subtle CSS filters (slight contrast/saturation/brightness) enhance video clarity without over-processing
 - Stack: Tailwind CSS, shadcn/ui, Lucide React icons; no extra UI/icon packages unless requested
+- Member portal nav uses an icon mapping; roles displayed as badges for context on profile surfaces
 
 ## Decisions, constraints & rationale
 
 - Next.js App Router; components using hooks must include `"use client"` directive
 - Avoid hydration attribute warnings (server/client `class`/`style` mismatch)
-- Auth architecture (Supabase-backed): public env vars missing at build time cause "Supabase URL and Key required" errors on build-time data reads — unrelated to auth work, unconfirmed impact on homepage preview
-- Auth flows implemented:
+- Auth architecture (Supabase-backed): missing public env vars at build time cause "Supabase URL and Key required" build warnings — pre-existing, unrelated to feature work
+- Auth flows:
   - Signup stores optional phone; new self-registered users get **Visitor** role
-  - Email verification gate: unverified sign-ins are signed out and sent to a "Verify Your Email" page (with resend); dashboards refuse unverified users
-  - Password policy: minimum 8 characters, enforced with messaging on sign-up
-  - Lockout: failed logins tracked in a database table; 5 failures within 15 minutes locks the email for 15 minutes, enforced server-side (DB-level)
-  - RBAC role ladder: Visitor → Member → Ministry Leader / Department Leader / Group Leader → Pastoral Staff → Admin → Super Admin; staff roles granted only via admin screens; admins see admin dashboard, others member dashboard
-- Video cropping fixed via CSS `object-position` (non-destructive) rather than re-encoding
-- Profiles database design (applied via migration):
-  - `profiles` table: id (FK to auth.users, cascade delete), email, full_name, updated_at (auto-refreshes on update)
-  - Signup trigger creates a profile row on new user registration; full_name from raw_user_meta_data, falling back to email prefix if blank
-  - RLS enabled with owner-scoped policies only: authenticated users can read/update their own row; anonymous users have no access
-  - Trigger affects only new signups; existing accounts were not backfilled
+  - Email verification gate: unverified sign-ins are signed out to a "Verify Your Email" page (with resend); dashboards refuse unverified users
+  - Password policy: min 8 characters, enforced on sign-up
+  - Lockout: 5 failed logins within 15 minutes locks email for 15 minutes, enforced server-side (DB-level)
+  - RBAC ladder: Visitor → Member → Ministry/Department/Group Leader → Pastoral Staff → Admin → Super Admin; staff roles granted only via admin screens; admins see admin dashboard, others member dashboard
+- Profiles design:
+  - `profiles` table: id (FK auth.users, cascade delete), email, full_name, updated_at (auto-refresh)
+  - Signup trigger creates profile row; full_name from raw_user_meta_data, fallback to email prefix
+  - RLS: owner-scoped read/update only; anonymous users blocked
+  - Backfill migration applied — existing accounts now have profile rows
+- Profile settings page (in member portal, "Profile" link next to Giving):
+  - Edit full name → saves to profile row and account display name
+  - Email change requires confirmation link sent to the new address; email updates only after confirmation (prevents lockout from typos)
+  - Roles shown as badges beneath the form
 
 ## Open questions & assumptions
 
 - Whether bottom cropping of the About hero video cuts off important content — pending user confirmation on live page
 - Whether other pages have similar portrait video sections needing the same fix
 - Exact source video dimensions unknown; fix assumes portrait orientation
-- Whether missing Supabase env vars at build time affect homepage content in the preview — awaiting user report
 - Permission granularity per role (beyond dashboard routing) not yet fully defined
-- Existing users have no profile rows (trigger is new-signup only); whether to backfill profiles for current accounts is unresolved
-- Whether a member-facing profile view/edit page should be built to surface the profiles data (offered, not yet requested)
+- Whether email-change confirmation should also be reflected/refreshed elsewhere in the app
