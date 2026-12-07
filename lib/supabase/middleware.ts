@@ -38,16 +38,18 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  if (!user && pathname.startsWith('/member')) {
-    return NextResponse.redirect(
-      new URL('/login?redirect=' + encodeURIComponent(pathname), request.url)
-    );
-  }
+  const isProtected = pathname.startsWith('/member') || pathname.startsWith('/admin');
 
-  if (!user && pathname.startsWith('/admin')) {
-    return NextResponse.redirect(
-      new URL('/login?redirect=' + encodeURIComponent(pathname), request.url)
-    );
+  if (isProtected) {
+    if (!user) {
+      return NextResponse.redirect(
+        new URL('/login?redirect=' + encodeURIComponent(pathname), request.url)
+      );
+    }
+
+    if (!user.email_confirmed_at && !user.phone_confirmed_at) {
+      return NextResponse.redirect(new URL('/verify-email', request.url));
+    }
   }
 
   return supabaseResponse;

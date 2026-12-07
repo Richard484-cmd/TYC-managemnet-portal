@@ -44,6 +44,8 @@ export function usePermissions() {
     isFollowUpManager: hasAnyRole([ROLES.SUPER_ADMIN, ROLES.FOLLOW_UP_MANAGER]),
     isDepartmentLeader: hasRole(ROLES.DEPARTMENT_LEADER),
     isGroupLeader: hasRole(ROLES.GROUP_LEADER),
+    isMinistryLeader: hasRole(ROLES.MINISTRY_LEADER),
     isMember: hasRole(ROLES.MEMBER),
+    isVisitor: hasRole(ROLES.VISITOR),
   };
 }

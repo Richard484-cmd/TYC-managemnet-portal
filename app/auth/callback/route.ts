@@ -24,6 +24,10 @@ export async function GET(request: Request) {
       } = await supabase.auth.getUser();
 
       if (user) {
+        if (!user.email_confirmed_at && !user.phone_confirmed_at) {
+          return NextResponse.redirect(new URL('/verify-email', request.url));
+        }
+
         const { data: roleData } = await supabase
           .from('role_assignments')
           .select('role_key')

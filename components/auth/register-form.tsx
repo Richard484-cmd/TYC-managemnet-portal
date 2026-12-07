@@ -18,6 +18,7 @@ export function RegisterForm() {
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -55,6 +56,7 @@ export function RegisterForm() {
           first_name: firstName,
           last_name: lastName,
           display_name: `${firstName} ${lastName}`.trim(),
+          phone: phone.trim() || null,
         },
         emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
@@ -77,6 +79,7 @@ export function RegisterForm() {
         display_name: `${firstName} ${lastName}`.trim(),
         first_name: firstName,
         last_name: lastName,
+        phone: phone.trim() || null,
         status: 'active',
       });
 
@@ -156,6 +159,20 @@ export function RegisterForm() {
             className="rounded-lg"
           />
         </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="phone">
+          Phone Number <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+        </Label>
+        <Input
+          id="phone"
+          type="tel"
+          placeholder="e.g. +233 555 123 456"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className="rounded-lg"
+          autoComplete="tel"
+        />
       </div>
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>

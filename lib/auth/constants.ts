@@ -4,9 +4,11 @@ export const ROLES = {
   PASTOR: 'pastor',
   FINANCE_OFFICER: 'finance_officer',
   FOLLOW_UP_MANAGER: 'follow_up_manager',
+  MINISTRY_LEADER: 'ministry_leader',
   DEPARTMENT_LEADER: 'department_leader',
   GROUP_LEADER: 'group_leader',
   MEMBER: 'member',
+  VISITOR: 'visitor',
 } as const;
 
 export type RoleKey = (typeof ROLES)[keyof typeof ROLES];
@@ -14,12 +16,14 @@ export type RoleKey = (typeof ROLES)[keyof typeof ROLES];
 export const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
   admin: 'Admin',
-  pastor: 'Pastor',
+  pastor: 'Pastoral Staff',
   finance_officer: 'Finance Officer',
   follow_up_manager: 'Follow-up Manager',
+  ministry_leader: 'Ministry Leader',
   department_leader: 'Department Leader',
   group_leader: 'Group Leader',
   member: 'Member',
+  visitor: 'Visitor',
 };
 
 export const STAFF_ROLES = [
@@ -28,6 +32,7 @@ export const STAFF_ROLES = [
   ROLES.PASTOR,
   ROLES.FINANCE_OFFICER,
   ROLES.FOLLOW_UP_MANAGER,
+  ROLES.MINISTRY_LEADER,
   ROLES.DEPARTMENT_LEADER,
   ROLES.GROUP_LEADER,
 ] as const;

@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createClient } from '@/lib/supabase/browser';
 import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,6 +44,7 @@ function describeSignInError(error: AuthError): string {
 export function LoginForm() {
   const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
   const searchParams = useSearchParams();
+  const router = useRouter();
   const redirect = searchParams.get('redirect');
   const resetSuccess = searchParams.get('reset') === 'success';
   const [email, setEmail] = useState('');
@@ -67,7 +68,24 @@ export function LoginForm() {
     setError(null);
 
     try {
+      const emailKey = email.trim().toLowerCase();
+      const { data: locked, error: lockoutError } = await supabase.rpc('check_login_lockout', {
+        p_email: emailKey,
+      });
+
+      if (!lockoutError && locked) {
+        setError('Too many failed sign-in attempts. This account is temporarily locked. Please wait 15 minutes and try again.');
+        setLoading(false);
+        return;
+      }
+
       const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+
+      void supabase.rpc('record_login_attempt', {
+        p_email: emailKey,
+        p_success: !signInError,
+      });
+
       if (signInError) {
         setError(describeSignInError(signInError));
         setLoading(false);
@@ -77,6 +95,17 @@ export function LoginForm() {
       if (!data.user) {
         setError('Sign-in failed. Please try again.');
         setLoading(false);
+        return;
+      }
+
+      if (!data.user.email_confirmed_at && !data.user.phone_confirmed_at) {
+        void supabase.auth.signOut();
+        try {
+          await supabase.auth.resend({ type: 'signup', email });
+        } catch {
+          // verification email may hit a rate limit; the verify page can resend
+        }
+        router.push('/verify-email');
         return;
       }
 
