@@ -9,9 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, LogIn, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
-import { STAFF_ROLES } from '@/lib/auth/constants';
-
-const STAFF_ROLE_KEYS = STAFF_ROLES.map((role) => role as string);
+const ROLE_PRIORITY_DASHBOARDS: { role: string; path: string }[] = [
+  { role: 'super_admin', path: '/super-admin/dashboard' },
+  { role: 'pastor', path: '/pastor/dashboard' },
+  { role: 'church_admin', path: '/admin/church/dashboard' },
+  { role: 'leader', path: '/leader/dashboard' },
+  { role: 'member', path: '/member/dashboard' },
+];
 
 async function getDashboardPath(supabase: SupabaseClient, userId: string): Promise<string> {
   const { data } = await supabase
@@ -20,8 +24,11 @@ async function getDashboardPath(supabase: SupabaseClient, userId: string): Promi
     .eq('user_id', userId)
     .is('revoked_at', null);
 
-  const roles = (data ?? []).map((role) => role.role_key);
-  return roles.some((role) => STAFF_ROLE_KEYS.includes(role)) ? '/admin/dashboard' : '/member/dashboard';
+  const roles = (data ?? []).map((role) => role.role_key as string);
+  for (const entry of ROLE_PRIORITY_DASHBOARDS) {
+    if (roles.includes(entry.role)) return entry.path;
+  }
+  return '/member/dashboard';
 }
 
 function describeSignInError(error: AuthError): string {
