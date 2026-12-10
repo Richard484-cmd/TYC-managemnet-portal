@@ -9,7 +9,7 @@ const ROLE_PRIORITY_DASHBOARDS: { role: string; path: string }[] = [
   { role: 'member', path: '/member/dashboard' },
 ];
 
-export function dashboardForRoles(roles: string[]): string {
+function dashboardForRoles(roles: string[]): string {
   for (const entry of ROLE_PRIORITY_DASHBOARDS) {
     if (roles.includes(entry.role)) return entry.path;
   }

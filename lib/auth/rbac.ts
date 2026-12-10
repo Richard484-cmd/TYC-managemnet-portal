@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import type { AppUser, RoleAssignment } from '@/lib/auth/constants';
 
 export const CANONICAL_ROLES = [
   'member',
@@ -80,10 +81,10 @@ export async function resolveAccess(userId: string): Promise<ResolvedAccess> {
  * unauthorized to /unauthorized.
  */
 export async function requirePageAccess(...allowedRoles: CanonicalRole[]) {
-  const user = await requireUser();
-  const access = await resolveAccess(user.id);
+  const authUser = await requireUser();
+  const access = await resolveAccess(authUser.id);
 
-  if (!user.email_confirmed_at && !user.phone_confirmed_at) {
+  if (!authUser.email_confirmed_at && !authUser.phone_confirmed_at) {
     redirect('/verify-email');
   }
 
@@ -91,7 +92,10 @@ export async function requirePageAccess(...allowedRoles: CanonicalRole[]) {
     redirect('/unauthorized');
   }
 
-  return { user, access };
+  const appUser = await getCurrentAppUser(authUser.id);
+  if (!appUser) redirect('/unauthorized');
+
+  return { user: appUser, access };
 }
 
 async function requireUser() {
@@ -101,6 +105,28 @@ async function requireUser() {
   } = await supabase.auth.getUser();
   if (!user) redirect('/login');
   return user;
+}
+
+async function getCurrentAppUser(userId: string): Promise<AppUser | null> {
+  const supabase = createClient();
+  const { data: profile } = await supabase
+    .from('users')
+    .select('id, email, display_name, first_name, last_name, phone, avatar_url, status')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (!profile || profile.status === 'suspended') return null;
+
+  const { data: roleAssignments } = await supabase
+    .from('role_assignments')
+    .select('id, user_id, role_key, scope_type, scope_id, granted_at, revoked_at')
+    .eq('user_id', userId)
+    .is('revoked_at', null);
+
+  return {
+    ...profile,
+    roles: (roleAssignments as RoleAssignment[]) ?? [],
+  };
 }
 
 export function requirePermission(access: ResolvedAccess, permission: string) {
