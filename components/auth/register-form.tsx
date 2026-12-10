@@ -8,9 +8,24 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, UserPlus, Eye, EyeOff, AlertCircle } from 'lucide-react';
-import { STAFF_ROLES } from '@/lib/auth/constants';
 
-const STAFF_ROLE_KEYS = STAFF_ROLES.map((r) => r as string);
+// Role-priority dashboard resolution. New public registrations always receive
+// the 'member' role server-side (signup trigger), so this lands on the member
+// dashboard unless a Super Admin has already elevated the account.
+const ROLE_PRIORITY_DASHBOARDS: { role: string; path: string }[] = [
+  { role: 'super_admin', path: '/super-admin/dashboard' },
+  { role: 'pastor', path: '/pastor/dashboard' },
+  { role: 'church_admin', path: '/admin/church/dashboard' },
+  { role: 'leader', path: '/leader/dashboard' },
+  { role: 'member', path: '/member/dashboard' },
+];
+
+function dashboardForRoles(roles: string[]): string {
+  for (const entry of ROLE_PRIORITY_DASHBOARDS) {
+    if (roles.includes(entry.role)) return entry.path;
+  }
+  return '/member/dashboard';
+}
 
 export function RegisterForm() {
   const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
@@ -94,10 +109,9 @@ export function RegisterForm() {
           .eq('user_id', data.user.id)
           .is('revoked_at', null);
 
-        const roles = (roleData ?? []).map((r) => r.role_key);
-        const hasStaffRole = roles.some((r) => STAFF_ROLE_KEYS.includes(r));
+        const roles = (roleData ?? []).map((r) => r.role_key as string);
         router.refresh();
-        router.push(hasStaffRole ? '/admin/dashboard' : '/member/dashboard');
+        router.push(dashboardForRoles(roles));
         return;
       }
 
@@ -119,10 +133,9 @@ export function RegisterForm() {
         .eq('user_id', data.user.id)
         .is('revoked_at', null);
 
-      const roles2 = (roleData2 ?? []).map((r) => r.role_key);
-      const hasStaffRole2 = roles2.some((r) => STAFF_ROLE_KEYS.includes(r));
+      const roles2 = (roleData2 ?? []).map((r) => r.role_key as string);
       router.refresh();
-      router.push(hasStaffRole2 ? '/admin/dashboard' : '/member/dashboard');
+      router.push(dashboardForRoles(roles2));
     }
   }
 

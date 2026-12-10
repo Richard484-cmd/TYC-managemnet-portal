@@ -58,6 +58,12 @@ export const memberNavItems: NavItem[] = [
   { label: 'Profile', href: '/member/profile', icon: 'UserCog' },
 ];
 
+export const SUPER_ADMIN_NAV_ITEMS: NavItem[] = [
+  { label: 'Dashboard', href: '/super-admin/dashboard', icon: 'LayoutDashboard' },
+  { label: 'User Management', href: '/super-admin/users', icon: 'Users' },
+  { label: 'Audit Logs', href: '/super-admin/audit-logs', icon: 'BarChart3' },
+];
+
 export function filterNavByRoles(items: NavItem[], roles: { role_key: string }[]): NavItem[] {
   const roleKeys = roles.map((r) => r.role_key);
   return items.filter((item) => {

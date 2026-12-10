@@ -1,8 +1,20 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
-import { STAFF_ROLES } from '@/lib/auth/constants';
 
-const STAFF_ROLE_KEYS = STAFF_ROLES.map((r) => r as string);
+const ROLE_PRIORITY_DASHBOARDS: { role: string; path: string }[] = [
+  { role: 'super_admin', path: '/super-admin/dashboard' },
+  { role: 'pastor', path: '/pastor/dashboard' },
+  { role: 'church_admin', path: '/admin/church/dashboard' },
+  { role: 'leader', path: '/leader/dashboard' },
+  { role: 'member', path: '/member/dashboard' },
+];
+
+export function dashboardForRoles(roles: string[]): string {
+  for (const entry of ROLE_PRIORITY_DASHBOARDS) {
+    if (roles.includes(entry.role)) return entry.path;
+  }
+  return '/member/dashboard';
+}
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
@@ -13,12 +25,10 @@ export async function GET(request: Request) {
     const supabase = createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      // If a specific next path was requested, honor it
-      if (next) {
+      if (next && next.startsWith('/')) {
         return NextResponse.redirect(new URL(next, request.url));
       }
 
-      // Otherwise, determine the dashboard based on the user's role
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -34,10 +44,8 @@ export async function GET(request: Request) {
           .eq('user_id', user.id)
           .is('revoked_at', null);
 
-        const roles = (roleData ?? []).map((r) => r.role_key);
-        const hasStaffRole = roles.some((r) => STAFF_ROLE_KEYS.includes(r));
-        const target = hasStaffRole ? '/admin/dashboard' : '/member/dashboard';
-        return NextResponse.redirect(new URL(target, request.url));
+        const roles = (roleData ?? []).map((r) => r.role_key as string);
+        return NextResponse.redirect(new URL(dashboardForRoles(roles), request.url));
       }
 
       return NextResponse.redirect(new URL('/member/dashboard', request.url));
