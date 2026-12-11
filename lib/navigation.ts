@@ -61,6 +61,7 @@ export const memberNavItems: NavItem[] = [
 export const SUPER_ADMIN_NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', href: '/super-admin/dashboard', icon: 'LayoutDashboard' },
   { label: 'User Management', href: '/super-admin/users', icon: 'Users' },
+  { label: 'Permission Overrides', href: '/super-admin/permissions', icon: 'UserCog' },
   { label: 'Audit Logs', href: '/super-admin/audit-logs', icon: 'BarChart3' },
 ];
 
