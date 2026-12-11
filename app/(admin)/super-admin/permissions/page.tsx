@@ -3,26 +3,34 @@ import { SUPER_ADMIN_NAV_ITEMS } from '@/lib/navigation';
 import { AppShell } from '@/components/shell/app-shell';
 import { PageHeader } from '@/components/ui/page-header';
 import { createClient } from '@/lib/supabase/server';
-import { PermissionOverridesClient, type OverrideRow } from '@/components/admin/users/permission-overrides-client';
+import {
+  PermissionOverridesClient,
+  type OverrideRow,
+} from '@/components/admin/users/permission-overrides-client';
 
 export const dynamic = 'force-dynamic';
 
-interface ManagedUser {
+export interface ManagedUser {
   id: string;
   email: string;
   display_name: string;
   roles: { role_key: string }[];
+  unitNames: string[];
 }
 
 export default async function SuperAdminPermissionsPage() {
   const { user, access } = await requirePageAccess('super_admin');
   const supabase = createClient();
 
-  const [usersRes, rolePermsRes, overridesRes] = await Promise.all([
-    supabase.from('users').select('id, email, display_name').order('display_name').limit(200),
-    supabase.from('role_permissions').select('role_key, permission_key'),
-    supabase.rpc('list_user_permission_overrides'),
-  ]);
+  const [usersRes, rolePermsRes, overridesRes, ministriesRes, departmentsRes, groupsRes] =
+    await Promise.all([
+      supabase.from('users').select('id, email, display_name').order('display_name').limit(200),
+      supabase.from('role_permissions').select('role_key, permission_key'),
+      supabase.rpc('list_user_permission_overrides'),
+      supabase.from('ministries').select('id, name, leader_id').not('leader_id', 'is', null),
+      supabase.from('departments').select('id, name, leader_id').not('leader_id', 'is', null),
+      supabase.from('groups').select('id, name, leader_id').not('leader_id', 'is', null),
+    ]);
 
   const { data: roleAssignments } = await supabase
     .from('role_assignments')
@@ -36,11 +44,22 @@ export default async function SuperAdminPermissionsPage() {
     roleMap.set(row.user_id, list);
   }
 
+  const unitMap = new Map<string, string[]>();
+  for (const table of [ministriesRes, departmentsRes, groupsRes]) {
+    for (const unit of table.data ?? []) {
+      if (!unit.leader_id) continue;
+      const names = unitMap.get(unit.leader_id) ?? [];
+      names.push(unit.name);
+      unitMap.set(unit.leader_id, names);
+    }
+  }
+
   const users: ManagedUser[] = (usersRes.data ?? []).map((u) => ({
     id: u.id,
     email: u.email,
     display_name: u.display_name,
     roles: (roleMap.get(u.id) ?? []).map((roleKey) => ({ role_key: roleKey })),
+    unitNames: unitMap.get(u.id) ?? [],
   }));
 
   const overrides: OverrideRow[] = ((overridesRes.data ?? []) as {
@@ -64,8 +83,8 @@ export default async function SuperAdminPermissionsPage() {
     <AppShell items={SUPER_ADMIN_NAV_ITEMS} label="Super Admin" user={user} isAdmin>
       <div className="space-y-6">
         <PageHeader
-          title="Permission Overrides"
-          description="Grant or deny individual permissions per user, beyond their role defaults — every change is audited"
+          title="User Permissions"
+          description="Review role permissions and manage individual grant, deny, and default overrides — every change is audited"
         />
         <PermissionOverridesClient
           users={users}
